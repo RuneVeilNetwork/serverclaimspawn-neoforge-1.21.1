@@ -4,7 +4,6 @@ import com.serverclaimspawn.config.ServerClaimSpawnConfig;
 import com.serverclaimspawn.zone.SpawnZoneChecker;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.level.ChunkPos;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -26,49 +25,37 @@ public class HostileSpawnHandler {
             return;
         }
 
-        if (!shouldBlockSpawnType(event.getSpawnType())) {
-            return;
-        }
-
         if (!(entity.level() instanceof ServerLevel serverLevel)) {
             return;
         }
 
         MinecraftServer server = serverLevel.getServer();
         ChunkPos chunkPos = entity.chunkPosition();
+        var spawnType = event.getSpawnType();
 
-        if (!SpawnZoneChecker.isNoHostileSpawnZone(server, serverLevel.dimension(), chunkPos)) {
+        if (SpawnZoneChecker.isNoHostileSpawnZone(server, serverLevel.dimension(), chunkPos)) {
+            if (SpawnTypePolicy.shouldBlockServerClaimSpawn(spawnType)) {
+                cancelSpawn(event, chunkPos, serverLevel, "server claim");
+            }
             return;
         }
 
-        event.setSpawnCancelled(true);
-
-        if (ServerClaimSpawnConfig.INSTANCE.logBlockedSpawns.get()) {
-            LOGGER.info("Blocked hostile spawn at {} in {}",
-                    chunkPos,
-                    serverLevel.dimension().location());
+        if (SpawnZoneChecker.isPlayerClaimNoHostileSpawnZone(server, serverLevel.dimension(), chunkPos)) {
+            if (SpawnTypePolicy.shouldBlockPlayerClaimSpawn(spawnType)) {
+                cancelSpawn(event, chunkPos, serverLevel, "player claim");
+            }
         }
     }
 
-    private static boolean shouldBlockSpawnType(MobSpawnType spawnType) {
-        if (spawnType == null) {
-            return ServerClaimSpawnConfig.INSTANCE.blockNaturalHostileSpawn.get();
-        }
+    private static void cancelSpawn(FinalizeSpawnEvent event, ChunkPos chunkPos, ServerLevel serverLevel, String zoneType) {
+        event.setSpawnCancelled(true);
 
-        if (spawnType == MobSpawnType.SPAWNER) {
-            return ServerClaimSpawnConfig.INSTANCE.blockSpawnerHostileSpawn.get();
+        if (ServerClaimSpawnConfig.INSTANCE.logBlockedSpawns.get()) {
+            LOGGER.info("Blocked hostile spawn ({}) at {} in {} (spawnType={})",
+                    zoneType,
+                    chunkPos,
+                    serverLevel.dimension().location(),
+                    event.getSpawnType());
         }
-
-        if (spawnType == MobSpawnType.NATURAL
-                || spawnType == MobSpawnType.PATROL
-                || spawnType == MobSpawnType.REINFORCEMENT
-                || spawnType == MobSpawnType.STRUCTURE
-                || spawnType == MobSpawnType.JOCKEY
-                || spawnType == MobSpawnType.CHUNK_GENERATION
-                || spawnType == MobSpawnType.EVENT) {
-            return ServerClaimSpawnConfig.INSTANCE.blockNaturalHostileSpawn.get();
-        }
-
-        return false;
     }
 }

@@ -135,6 +135,39 @@ public final class FtbIntegration {
         }
     }
 
+    public static boolean isFtbPlayerTeamClaim(ResourceKey<Level> dimension, ChunkPos chunkPos) {
+        if (!initialize() || !ServerClaimSpawnConfig.INSTANCE.enableFtbPlayerClaims.get()) {
+            return false;
+        }
+
+        try {
+            Object chunksApi = ftbChunksApiMethod.invoke(null);
+            Object manager = chunksApi.getClass().getMethod("getManager").invoke(chunksApi);
+            Object chunkDimPos = chunkDimPosConstructor.newInstance(dimension, chunkPos.x, chunkPos.z);
+            Object claimedChunk = getClaimedChunk.invoke(manager, chunkDimPos);
+            if (claimedChunk == null) {
+                return false;
+            }
+
+            Object teamData = claimedChunkGetTeamData.invoke(claimedChunk);
+            Object owner = chunkTeamDataGetTeam.invoke(teamData);
+            if (!(boolean) teamIsValid.invoke(owner)) {
+                return false;
+            }
+
+            UUID ownerId = (UUID) teamGetId.invoke(owner);
+            UUID serverTeamId = cachedServerTeamId;
+            if (serverTeamId != null && serverTeamId.equals(ownerId)) {
+                return false;
+            }
+
+            return true;
+        } catch (ReflectiveOperationException e) {
+            LOGGER.error("[ftb] Failed to check FTB player claim at {} {}", dimension.location(), chunkPos, e);
+            return false;
+        }
+    }
+
     private static boolean initialize() {
         if (ftbTeamsApiMethod != null && ftbChunksApiMethod != null) {
             return true;

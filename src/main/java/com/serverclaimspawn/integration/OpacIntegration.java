@@ -100,6 +100,27 @@ public final class OpacIntegration {
         }
     }
 
+    public static boolean isOpacPlayerClaim(MinecraftServer server, ResourceLocation dimension, ChunkPos chunkPos) {
+        if (!initialize() || !ServerClaimSpawnConfig.INSTANCE.enableOpacPlayerClaims.get()) {
+            return false;
+        }
+
+        try {
+            Object api = getOpenPacServerApi.invoke(null, server);
+            Object claimsManager = getServerClaimsManager.invoke(api);
+            Object claim = getClaimAtChunk.invoke(claimsManager, dimension, chunkPos.x, chunkPos.z);
+            if (claim == null || serverClaimUuid == null) {
+                return false;
+            }
+
+            UUID ownerId = (UUID) getClaimPlayerId.invoke(claim);
+            return !serverClaimUuid.equals(ownerId);
+        } catch (ReflectiveOperationException e) {
+            LOGGER.error("Failed to check OPAC player claim at {} {}", dimension, chunkPos, e);
+            return false;
+        }
+    }
+
     private static boolean initialize() {
         if (getOpenPacServerApi != null) {
             return true;

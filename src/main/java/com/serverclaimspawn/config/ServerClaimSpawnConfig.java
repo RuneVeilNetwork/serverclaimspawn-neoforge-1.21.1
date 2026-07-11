@@ -20,6 +20,13 @@ public class ServerClaimSpawnConfig {
     public final ModConfigSpec.IntValue cleanupIntervalSeconds;
     public final ModConfigSpec.BooleanValue logBlockedSpawns;
 
+    public final ModConfigSpec.BooleanValue enablePlayerClaimSpawnBlocking;
+    public final ModConfigSpec.BooleanValue enableOpacPlayerClaims;
+    public final ModConfigSpec.BooleanValue enableFtbPlayerClaims;
+    public final ModConfigSpec.BooleanValue blockNaturalHostileSpawnInPlayerClaims;
+    public final ModConfigSpec.BooleanValue blockSpawnerHostileSpawnInPlayerClaims;
+    public final ModConfigSpec.ConfigValue<List<? extends String>> allowedSpawnTypesInPlayerClaims;
+
     static {
         var pair = new ModConfigSpec.Builder().configure(ServerClaimSpawnConfig::new);
         SPEC = pair.getRight();
@@ -208,6 +215,86 @@ public class ServerClaimSpawnConfig {
                         """
                 )
                 .defineInRange("cleanupIntervalSeconds", 5, 0, 600);
+
+        builder.pop();
+
+        builder.comment(
+                """
+                Player claims
+                =============
+                Optional rules for player-owned claims (OPAC player/party claims and FTB player/party team chunks).
+                Mob farms (spawner spawns) are allowed by default; natural world spawns can be blocked.
+
+                Server/admin zones above still use the [spawn] section rules instead of these.
+                """
+        ).push("playerClaims");
+
+        enablePlayerClaimSpawnBlocking = builder
+                .comment(
+                        """
+                        Master switch for player claim spawn blocking.
+                        When false, natural hostile spawns are allowed in player claims (server claim rules still apply in admin zones).
+                        When true, the player claim spawn rules below are enforced.
+                        """
+                )
+                .define("enabled", false);
+
+        enableOpacPlayerClaims = builder
+                .comment(
+                        """
+                        When true, OPAC player and party claims count as player-protected zones.
+                        OPAC Server Claims are still handled separately by the [opac] and [spawn] sections.
+                        """
+                )
+                .define("enableOpacPlayerClaims", true);
+
+        enableFtbPlayerClaims = builder
+                .comment(
+                        """
+                        When true, FTB Chunks claims owned by player/party teams count as player-protected zones.
+                        Chunks owned by the configured FTB server team (serverTeamName) are excluded and use server rules instead.
+                        """
+                )
+                .define("enableFtbPlayerClaims", true);
+
+        blockNaturalHostileSpawnInPlayerClaims = builder
+                .comment(
+                        """
+                        When true, blocks normal world hostile spawning inside player claims:
+                          NATURAL, PATROL, REINFORCEMENT, STRUCTURE, JOCKEY, CHUNK_GENERATION, EVENT
+
+                        Does not affect spawn types listed in allowedSpawnTypes below.
+                        """
+                )
+                .define("blockNaturalHostileSpawn", true);
+
+        blockSpawnerHostileSpawnInPlayerClaims = builder
+                .comment(
+                        """
+                        When true, also blocks hostile mobs spawned by vanilla mob spawners inside player claims.
+                        Default false so mob farms keep working unless you explicitly enable this.
+
+                        SPAWNER is in allowedSpawnTypes by default, so spawner farms remain allowed even if this is true.
+                        Remove SPAWNER from allowedSpawnTypes to enforce this flag.
+                        """
+                )
+                .define("blockSpawnerHostileSpawn", false);
+
+        allowedSpawnTypesInPlayerClaims = builder
+                .comment(
+                        """
+                        Spawn types that are always allowed in player claims, regardless of the block flags above.
+                        Uses MobSpawnType enum names (case-insensitive).
+
+                        Default: ["SPAWNER"] — keeps mob farms working while blocking natural spawns.
+
+                        Common values:
+                          SPAWNER, MOB_SUMMONED, BREEDING, CONVERSION, TRIGGERED, DISPENSER, DEFAULT
+
+                        Example: ["SPAWNER", "MOB_SUMMONED"] — allow spawner farms and /summon, block natural spawns.
+                        """
+                )
+                .defineList("allowedSpawnTypes", List.of("SPAWNER"), obj -> obj instanceof String);
 
         builder.pop();
 
