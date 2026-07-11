@@ -1,4 +1,4 @@
-# Server Claim Spawn Control (NeoForge 1.21.1)
+# Safe Spawn (NeoForge 1.21.1)
 
 Server-side NeoForge mod that disables hostile mob spawning and removes existing hostiles in admin/server-protected areas.
 
@@ -32,7 +32,7 @@ Optional at runtime: Open Parties and Claims, FTB Teams, FTB Chunks
 .\gradlew.bat build
 ```
 
-Output: `build/libs/serverclaimspawn-1.2.0.jar`
+Output: `build/libs/safe-spawn-neoforge-1.21.1-1.2.1.jar`
 
 ## Config
 
