@@ -18,7 +18,7 @@ import org.slf4j.LoggerFactory;
 
 @Mod(ServerClaimSpawnMod.MOD_ID)
 public class ServerClaimSpawnMod {
-    public static final String MOD_ID = "serverclaimspawn";
+    public static final String MOD_ID = "safespawn";
     private static final Logger LOGGER = LoggerFactory.getLogger(ServerClaimSpawnMod.class);
 
     public ServerClaimSpawnMod(IEventBus modEventBus, ModContainer modContainer) {
@@ -35,7 +35,7 @@ public class ServerClaimSpawnMod {
         event.enqueueWork(() -> {
             OpacIntegration.logAvailability();
             FtbIntegration.logAvailability();
-            LOGGER.info("Server Claim Spawn Control loaded (NeoForge 1.21.1, server-side only).");
+            LOGGER.info("Safe Spawn loaded (NeoForge 1.21.1, server-side only).");
         });
     }
 

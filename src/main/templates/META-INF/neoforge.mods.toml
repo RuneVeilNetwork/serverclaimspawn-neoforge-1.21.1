@@ -6,7 +6,7 @@ license="${mod_license}"
 modId="${mod_id}"
 version="${mod_version}"
 displayName="${mod_name}"
-description='''Disables hostile mob spawning in OPAC Server Claims and FTB server-team chunks. Server-side only — clients do not need this mod.'''
+description='''${mod_description}'''
 displayTest="IGNORE_ALL_VERSION"
 
 [[dependencies.${mod_id}]]

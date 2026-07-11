@@ -36,17 +36,33 @@ public class ServerClaimSpawnConfig {
     private ServerClaimSpawnConfig(ModConfigSpec.Builder builder) {
         builder.comment(
                 """
-                Server Claim Spawn Control
-                ==========================
-                This mod stops hostile mobs from spawning inside admin/server-protected areas.
-                It works on the dedicated server only — players do NOT need this mod installed.
+                Safe Spawn
+                ==========
+                Server-side mod — players do NOT need this on their client.
+                Config file: config/safespawn-server.toml
 
-                A chunk is treated as a protected zone when ANY enabled check below matches:
-                  1) Open Parties and Claims (OPAC) — chunk is a Server Claim, OR
-                  2) FTB Chunks — chunk is claimed by your configured FTB server team.
+                This mod blocks hostile mob spawning in claimed chunks. It supports TWO separate modes:
 
+                ┌─────────────────────────────────────────────────────────────────────────────┐
+                │ A) SERVER / ADMIN ZONES  —  sections [ftb], [opac], [spawn]                 │
+                │    Protects admin areas: OPAC Server Claims and FTB server-team chunks.     │
+                │    Can block natural + spawner spawns and REMOVE existing hostile mobs.     │
+                └─────────────────────────────────────────────────────────────────────────────┘
+
+                ┌─────────────────────────────────────────────────────────────────────────────┐
+                │ B) PLAYER BASE ZONES  —  section [playerClaims]                             │
+                │    Protects regular player-owned claims (OPAC player/party + FTB player      │
+                │    teams). Blocks NEW hostile spawns only — does NOT remove existing mobs.  │
+                │                                                                               │
+                │    • Set [playerClaims] enabled = true to turn this on.                       │
+                │    • Natural darkness spawns are blocked by default in player bases.          │
+                │    • Mob farms are allowed via allowedSpawnTypes (default includes SPAWNER).  │
+                │    • Add or remove MobSpawnType names in allowedSpawnTypes to fine-tune       │
+                │      which spawn reasons stay permitted (e.g. MOB_SUMMONED for /summon).      │
+                └─────────────────────────────────────────────────────────────────────────────┘
+
+                If a chunk matches BOTH a server zone and a player zone, server zone rules apply.
                 Changes take effect after a server restart.
-                Config file: config/serverclaimspawn-server.toml
                 """
         ).push("general");
 
@@ -54,8 +70,8 @@ public class ServerClaimSpawnConfig {
                 .comment(
                         """
                         Master on/off switch for the entire mod.
-                        When false, hostile mobs spawn normally everywhere (all other settings are ignored).
-                        When true, the mod checks spawn locations against OPAC and/or FTB rules below.
+                        When false, all hostile mobs spawn normally everywhere.
+                        When true, both server/admin zones and (optionally) player claim zones are checked.
                         """
                 )
                 .define("enabled", true);
@@ -64,27 +80,20 @@ public class ServerClaimSpawnConfig {
 
         builder.comment(
                 """
-                FTB Teams + FTB Chunks
-                ======================
-                Use this section when your server uses FTB Chunks for admin zones claimed under an FTB server team.
+                FTB Teams + FTB Chunks  (server/admin zones only)
+                ===================================================
+                Matches chunks claimed by your admin FTB server team (NOT regular player teams).
+                Player team chunks are handled separately in [playerClaims] below.
 
-                Setup example:
-                  /ftbteams server create server
-                  Then claim chunks with FTB Chunks while that server team is active.
+                Setup: /ftbteams server create server  →  claim chunks with FTB Chunks as that team.
                 """
         ).push("ftb");
 
         serverTeamName = builder
                 .comment(
                         """
-                        The name of the FTB server team whose claimed chunks should block hostile spawns.
-                        Default: "server"
-
-                        Matching is case-insensitive. The mod checks, in order:
-                          - FTB short name (e.g. "server#1A2B3C4D")
-                          - FTB display name (the human-readable team name)
-
-                        This should match the team you created with /ftbteams server create <name>.
+                        Admin FTB server team whose claimed chunks use [spawn] rules below.
+                        Does NOT affect regular player/party FTB teams — see [playerClaims].
                         """
                 )
                 .define("serverTeamName", "server");
@@ -117,21 +126,18 @@ public class ServerClaimSpawnConfig {
 
         builder.comment(
                 """
-                Open Parties and Claims (OPAC)
-                ================================
-                Use this section when admins mark chunks as Server Claims in OPAC
-                (requires xaero.pac_server_claims permission or OP status).
+                Open Parties and Claims (OPAC)  (server/admin zones only)
+                =========================================================
+                Matches OPAC Server Claims (admin-owned). Regular player/party OPAC claims are
+                handled separately in [playerClaims] below.
                 """
         ).push("opac");
 
         enableOpacServerClaims = builder
                 .comment(
                         """
-                        When true, hostile spawn blocking applies to OPAC Server Claims
-                        (admin/server-owned claims, not regular player or party claims).
-
-                        When false, OPAC claims are ignored entirely (FTB checks may still apply).
-                        Disable this if you only use FTB Chunks for admin zones and not OPAC Server Claims.
+                        When true, OPAC Server Claims (admin) use [spawn] rules below.
+                        Regular player and party OPAC claims are NOT affected unless [playerClaims] is enabled.
                         """
                 )
                 .define("enableOpacServerClaims", true);
@@ -158,22 +164,21 @@ public class ServerClaimSpawnConfig {
 
         builder.comment(
                 """
-                Spawn rules
-                ===========
-                Controls hostile mob spawning and removal inside protected zones.
-                New spawns can be blocked; existing hostiles can be removed on join and by periodic cleanup.
+                Spawn rules — server/admin zones only
+                =====================================
+                Applies to OPAC Server Claims and FTB server-team chunks (sections [ftb] and [opac]).
+                Does NOT apply to regular player bases — player base rules are in [playerClaims].
+
+                These settings can block new spawns AND remove existing hostile mobs in admin zones.
                 """
         ).push("spawn");
 
         blockNaturalHostileSpawn = builder
                 .comment(
                         """
-                        When true (default), blocks normal world hostile spawning inside protected zones:
-                          - Darkness / low-light spawns (zombies, skeletons, creepers, etc.)
-                          - Patrols, raids reinforcement, structure spawns, chunk generation spawns
-
-                        This is what most servers want for safe admin builds and spawn hubs.
-                        Set false only if you still want natural mob spawning in protected areas.
+                        Blocks natural world hostile spawns in SERVER/ADMIN zones only:
+                          NATURAL, PATROL, REINFORCEMENT, STRUCTURE, JOCKEY, CHUNK_GENERATION, EVENT
+                        (darkness spawns, patrols, raid reinforcements, etc.)
                         """
                 )
                 .define("blockNaturalHostileSpawn", true);
@@ -181,11 +186,8 @@ public class ServerClaimSpawnConfig {
         blockSpawnerHostileSpawn = builder
                 .comment(
                         """
-                        When true, also blocks hostile mobs spawned by vanilla mob spawners
-                        inside protected zones.
-
-                        Default false — spawner dungeons in admin areas will still work unless you enable this.
-                        Does NOT affect spawn eggs or /summon commands.
+                        When true, also blocks spawner-based hostile spawns in SERVER/ADMIN zones.
+                        Default false. Does not affect spawn eggs or /summon.
                         """
                 )
                 .define("blockSpawnerHostileSpawn", false);
@@ -193,14 +195,8 @@ public class ServerClaimSpawnConfig {
         removeExistingHostileMobs = builder
                 .comment(
                         """
-                        When true (default), removes hostile mobs that are already present in protected zones.
-                        This includes mobs that walk in, are summoned, spawned from eggs, or were present before a claim.
-
-                        Removal happens in two ways:
-                          - Immediately when a hostile tries to enter the world in a protected chunk
-                          - Periodically via cleanupIntervalSeconds (see below)
-
-                        Set false to only block new natural/spawner spawns without removing existing mobs.
+                        Removes existing hostile mobs in SERVER/ADMIN zones (walk-ins, summons, etc.).
+                        Does NOT remove mobs in player bases — only blocks new spawns there.
                         """
                 )
                 .define("removeExistingHostileMobs", true);
@@ -220,21 +216,34 @@ public class ServerClaimSpawnConfig {
 
         builder.comment(
                 """
-                Player claims
-                =============
-                Optional rules for player-owned claims (OPAC player/party claims and FTB player/party team chunks).
-                Mob farms (spawner spawns) are allowed by default; natural world spawns can be blocked.
+                Player base zones — hostile spawn blocking for regular players
+                ==============================================================
+                When enabled, blocks NEW hostile mob spawns inside player-owned claims:
+                  • OPAC player claims and party claims
+                  • FTB Chunks claims owned by player/party teams (not the admin server team)
 
-                Server/admin zones above still use the [spawn] section rules instead of these.
+                This lets server owners keep player bases mob-free while still allowing mob farms.
+                Existing hostile mobs already in a player base are NOT removed — only new spawns blocked.
+
+                Quick start:
+                  enabled = true
+                  blockNaturalHostileSpawn = true
+                  allowedSpawnTypes = ["SPAWNER"]    ← mob farms keep working
+
+                Spawn reason filter:
+                  allowedSpawnTypes lists MobSpawnType names that are ALWAYS permitted in player claims,
+                  even when blockNaturalHostileSpawn or blockSpawnerHostileSpawn would block them.
+                  Remove "SPAWNER" from the list to block mob farms too.
+                  Add "MOB_SUMMONED" to allow /summon inside player claims.
                 """
         ).push("playerClaims");
 
         enablePlayerClaimSpawnBlocking = builder
                 .comment(
                         """
-                        Master switch for player claim spawn blocking.
-                        When false, natural hostile spawns are allowed in player claims (server claim rules still apply in admin zones).
-                        When true, the player claim spawn rules below are enforced.
+                        REQUIRED to protect player bases. When false, player claims allow all hostile spawns.
+                        When true, hostile spawn blocking runs in player-owned claims using the settings below.
+                        Server/admin zones always use [spawn] regardless of this setting.
                         """
                 )
                 .define("enabled", false);
@@ -242,8 +251,7 @@ public class ServerClaimSpawnConfig {
         enableOpacPlayerClaims = builder
                 .comment(
                         """
-                        When true, OPAC player and party claims count as player-protected zones.
-                        OPAC Server Claims are still handled separately by the [opac] and [spawn] sections.
+                        Include OPAC player and party claims as player base zones.
                         """
                 )
                 .define("enableOpacPlayerClaims", true);
@@ -251,8 +259,8 @@ public class ServerClaimSpawnConfig {
         enableFtbPlayerClaims = builder
                 .comment(
                         """
-                        When true, FTB Chunks claims owned by player/party teams count as player-protected zones.
-                        Chunks owned by the configured FTB server team (serverTeamName) are excluded and use server rules instead.
+                        Include FTB Chunks claims owned by player/party teams as player base zones.
+                        Chunks owned by the admin server team (serverTeamName) use [spawn] rules instead.
                         """
                 )
                 .define("enableFtbPlayerClaims", true);
@@ -260,10 +268,8 @@ public class ServerClaimSpawnConfig {
         blockNaturalHostileSpawnInPlayerClaims = builder
                 .comment(
                         """
-                        When true, blocks normal world hostile spawning inside player claims:
-                          NATURAL, PATROL, REINFORCEMENT, STRUCTURE, JOCKEY, CHUNK_GENERATION, EVENT
-
-                        Does not affect spawn types listed in allowedSpawnTypes below.
+                        Block natural world hostile spawns in PLAYER bases (darkness, patrols, raids, etc.).
+                        Spawn types listed in allowedSpawnTypes below are still permitted.
                         """
                 )
                 .define("blockNaturalHostileSpawn", true);
@@ -271,11 +277,9 @@ public class ServerClaimSpawnConfig {
         blockSpawnerHostileSpawnInPlayerClaims = builder
                 .comment(
                         """
-                        When true, also blocks hostile mobs spawned by vanilla mob spawners inside player claims.
-                        Default false so mob farms keep working unless you explicitly enable this.
-
-                        SPAWNER is in allowedSpawnTypes by default, so spawner farms remain allowed even if this is true.
-                        Remove SPAWNER from allowedSpawnTypes to enforce this flag.
+                        Block spawner-based hostile spawns in PLAYER bases.
+                        Default false — mob farms allowed. SPAWNER is in allowedSpawnTypes by default,
+                        so spawner farms stay allowed even if this is true unless you remove SPAWNER from the list.
                         """
                 )
                 .define("blockSpawnerHostileSpawn", false);
@@ -283,15 +287,19 @@ public class ServerClaimSpawnConfig {
         allowedSpawnTypesInPlayerClaims = builder
                 .comment(
                         """
-                        Spawn types that are always allowed in player claims, regardless of the block flags above.
-                        Uses MobSpawnType enum names (case-insensitive).
+                        Spawn reasons ALWAYS allowed in player bases (MobSpawnType enum names, case-insensitive).
+                        These override blockNaturalHostileSpawn and blockSpawnerHostileSpawn.
 
-                        Default: ["SPAWNER"] — keeps mob farms working while blocking natural spawns.
+                        Default ["SPAWNER"] — mob farms work, natural spawns blocked.
 
-                        Common values:
-                          SPAWNER, MOB_SUMMONED, BREEDING, CONVERSION, TRIGGERED, DISPENSER, DEFAULT
+                        All MobSpawnType values:
+                          NATURAL, CHUNK_GENERATION, SPAWNER, STRUCTURE, BREEDING, MOB_SUMMONED,
+                          JOCKEY, EVENT, CONVERSION, REINFORCEMENT, TRIGGERED, PATROL, DEFAULT, DISPENSER
 
-                        Example: ["SPAWNER", "MOB_SUMMONED"] — allow spawner farms and /summon, block natural spawns.
+                        Examples:
+                          ["SPAWNER"]                          — mob farms only
+                          ["SPAWNER", "MOB_SUMMONED"]          — farms + /summon allowed
+                          []                                   — strict: only block flags apply, no exceptions
                         """
                 )
                 .defineList("allowedSpawnTypes", List.of("SPAWNER"), obj -> obj instanceof String);
@@ -308,10 +316,8 @@ public class ServerClaimSpawnConfig {
         logBlockedSpawns = builder
                 .comment(
                         """
-                        When true, writes a log line to the server console/log every time a hostile spawn
-                        is cancelled, including chunk position and dimension.
-
-                        Useful for verifying the mod is working. Can be noisy on busy servers — leave false normally.
+                        Log each blocked hostile spawn to the server console, including zone type
+                        ("server claim" or "player claim"), position, dimension, and spawn reason.
                         """
                 )
                 .define("logBlockedSpawns", false);

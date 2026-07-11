@@ -1,30 +1,25 @@
 # Safe Spawn (NeoForge 1.21.1)
 
-Server-side NeoForge mod that disables hostile mob spawning and removes existing hostiles in admin/server-protected areas.
+Server-side NeoForge mod that blocks hostile mob spawning in claimed chunks — both **admin zones** and **player bases**.
 
-Integrates with:
-
-- **Open Parties and Claims** — OPAC Server Claims
-- **FTB Teams** — server team named `server` (configurable)
-- **FTB Chunks** — chunks claimed by that server team
+Integrates with **Open Parties and Claims** and **FTB Teams / FTB Chunks**.
 
 Players do **not** need this mod on their client.
 
-## Features
+## Two protection modes
 
-- Block natural (and optional spawner) hostile spawns in server/admin protected chunks
-- Optionally block natural hostile spawns in **player claims** while allowing mob farms (configurable spawn-type allowlist)
-- Remove hostiles on world join and via periodic cleanup sweep (server claims only)
-- Configurable OPAC sub-config allowlist
-- Soft dependencies — loads without OPAC/FTB (integrations disabled with a log warning)
+| Mode | Config sections | What it protects |
+|------|-----------------|------------------|
+| **Server/admin zones** | `[ftb]`, `[opac]`, `[spawn]` | OPAC Server Claims, FTB server-team chunks |
+| **Player bases** | `[playerClaims]` | OPAC player/party claims, FTB player/party team chunks |
+
+- **Admin zones:** block spawns + optionally remove existing hostiles
+- **Player bases:** block new spawns only; mob farms allowed via `allowedSpawnTypes` (default: `SPAWNER`)
 
 ## Requirements
 
-- Minecraft **1.21.1**
-- NeoForge **21.1.234+**
-- Java **21**
-
-Optional at runtime: Open Parties and Claims, FTB Teams, FTB Chunks
+- Minecraft **1.21.1**, NeoForge **21.1.234+**, Java **21**
+- Optional at runtime: OPAC, FTB Teams, FTB Chunks
 
 ## Build
 
@@ -32,17 +27,13 @@ Optional at runtime: Open Parties and Claims, FTB Teams, FTB Chunks
 .\gradlew.bat build
 ```
 
-Output: `build/libs/safe-spawn-neoforge-1.21.1-1.2.1.jar`
+Output: `build/libs/safe-spawn-neoforge-1.21.1-1.2.2.jar`
 
 ## Config
 
-Generated at: `config/serverclaimspawn-server.toml` (server root, not inside the world folder)
+**File:** `config/safespawn-server.toml` (generated on first run)
 
-See `ServerClaimSpawnConfig.java` for all options.
-
-### Player claims (optional)
-
-In `config/serverclaimspawn-server.toml`, section `[playerClaims]`:
+### Enable player base protection
 
 ```toml
 [playerClaims]
@@ -52,7 +43,11 @@ blockSpawnerHostileSpawn = false
 allowedSpawnTypes = ["SPAWNER"]
 ```
 
-`allowedSpawnTypes` uses `MobSpawnType` names (`SPAWNER`, `MOB_SUMMONED`, etc.) for spawn reasons that stay allowed in player claims.
+Set `[playerClaims] enabled = true` — this is **off by default**. Without it, only admin/server zones are protected.
+
+`allowedSpawnTypes` lists `MobSpawnType` names always permitted in player bases (`SPAWNER`, `MOB_SUMMONED`, etc.).
+
+See `ServerClaimSpawnConfig.java` for full inline documentation.
 
 ## License
 
