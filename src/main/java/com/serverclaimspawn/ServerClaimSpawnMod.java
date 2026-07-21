@@ -3,6 +3,7 @@ package com.serverclaimspawn;
 import com.serverclaimspawn.config.ServerClaimSpawnConfig;
 import com.serverclaimspawn.integration.FtbIntegration;
 import com.serverclaimspawn.integration.OpacIntegration;
+import com.serverclaimspawn.player.ServerClaimPlayerProtectionHandler;
 import com.serverclaimspawn.spawn.HostileRemovalHandler;
 import com.serverclaimspawn.spawn.HostileSpawnHandler;
 import net.neoforged.bus.api.IEventBus;
@@ -26,6 +27,7 @@ public class ServerClaimSpawnMod {
 
         NeoForge.EVENT_BUS.register(new HostileSpawnHandler());
         NeoForge.EVENT_BUS.register(new HostileRemovalHandler());
+        NeoForge.EVENT_BUS.register(new ServerClaimPlayerProtectionHandler());
         NeoForge.EVENT_BUS.register(this);
 
         modEventBus.addListener(this::onCommonSetup);
