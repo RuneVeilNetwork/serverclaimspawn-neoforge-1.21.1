@@ -13,6 +13,7 @@ import java.lang.reflect.Method;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -100,6 +101,44 @@ public final class OpacIntegration {
         }
     }
 
+    public static Optional<String> getOpacServerClaimSubConfigId(MinecraftServer server, ResourceLocation dimension, ChunkPos chunkPos) {
+        if (!initialize() || !ServerClaimSpawnConfig.INSTANCE.enableOpacServerClaims.get()) {
+            return Optional.empty();
+        }
+
+        try {
+            Object api = getOpenPacServerApi.invoke(null, server);
+            Object claimsManager = getServerClaimsManager.invoke(api);
+            Object claim = getClaimAtChunk.invoke(claimsManager, dimension, chunkPos.x, chunkPos.z);
+            if (claim == null || serverClaimUuid == null) {
+                return Optional.empty();
+            }
+            UUID ownerId = (UUID) getClaimPlayerId.invoke(claim);
+            if (!serverClaimUuid.equals(ownerId)) {
+                return Optional.empty();
+            }
+
+            int subConfigIndex = (int) getClaimSubConfigIndex.invoke(claim);
+            String subId = resolveSubConfigId(server, subConfigIndex);
+            if (subId == null) subId = "main";
+
+            List<? extends String> allowlist = ServerClaimSpawnConfig.INSTANCE.opacSubConfigAllowlist.get();
+            if (allowlist != null && !allowlist.isEmpty()) {
+                boolean matched = false;
+                for (String allowed : allowlist) {
+                    if (allowed != null && allowed.trim().equalsIgnoreCase(subId)) {
+                        matched = true;
+                        break;
+                    }
+                }
+                if (!matched) return Optional.empty();
+            }
+            return Optional.of(subId.toLowerCase(Locale.ROOT));
+        } catch (ReflectiveOperationException e) {
+            LOGGER.error("Failed to resolve OPAC server subclaim at {} {}", dimension, chunkPos, e);
+            return Optional.empty();
+        }
+    }
     public static boolean isOpacPlayerClaim(MinecraftServer server, ResourceLocation dimension, ChunkPos chunkPos) {
         if (!initialize() || !ServerClaimSpawnConfig.INSTANCE.enableOpacPlayerClaims.get()) {
             return false;

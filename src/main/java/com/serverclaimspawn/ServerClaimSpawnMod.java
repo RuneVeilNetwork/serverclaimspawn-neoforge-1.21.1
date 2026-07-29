@@ -1,5 +1,6 @@
 package com.serverclaimspawn;
 
+import com.serverclaimspawn.command.SafeSpawnCommands;
 import com.serverclaimspawn.config.ServerClaimSpawnConfig;
 import com.serverclaimspawn.integration.FtbIntegration;
 import com.serverclaimspawn.integration.OpacIntegration;
@@ -13,6 +14,7 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -41,6 +43,10 @@ public class ServerClaimSpawnMod {
         });
     }
 
+    @SubscribeEvent
+    public void onRegisterCommands(RegisterCommandsEvent event) {
+        SafeSpawnCommands.register(event.getDispatcher());
+    }
     @SubscribeEvent
     public void onServerStarted(ServerStartedEvent event) {
         FtbIntegration.refreshServerTeam(event.getServer());

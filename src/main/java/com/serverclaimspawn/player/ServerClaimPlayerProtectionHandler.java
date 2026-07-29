@@ -1,6 +1,7 @@
 package com.serverclaimspawn.player;
 
 import com.serverclaimspawn.config.ServerClaimSpawnConfig;
+import com.serverclaimspawn.integration.LegendarySurvivalOverhaulIntegration;
 import com.serverclaimspawn.zone.SpawnZoneChecker;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
@@ -25,6 +26,7 @@ public class ServerClaimPlayerProtectionHandler {
 
         player.getFoodData().setFoodLevel(20);
         player.getFoodData().setSaturation(20.0F);
+        LegendarySurvivalOverhaulIntegration.keepTemperatureNeutral(player);
     }
 
     private static boolean isProtected(Player player) {
@@ -35,7 +37,7 @@ public class ServerClaimPlayerProtectionHandler {
             return false;
         }
 
-        return SpawnZoneChecker.isNoHostileSpawnZone(
+        return SpawnZoneChecker.isPlayerProtectionZone(
                 serverLevel.getServer(),
                 serverLevel.dimension(),
                 player.chunkPosition()
