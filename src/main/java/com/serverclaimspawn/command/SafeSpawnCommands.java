@@ -14,18 +14,21 @@ public final class SafeSpawnCommands {
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("safespawn")
-                .requires(source -> source.hasPermission(2))
+                .requires(PermissionChecker::hasAny)
                 .then(Commands.literal("status")
+                        .requires(source -> PermissionChecker.has(source, PermissionChecker.STATUS))
                         .executes(context -> status(context.getSource(), ServerClaimRules.MAIN))
                         .then(Commands.literal("subclaim")
+                                .requires(source -> PermissionChecker.has(source, PermissionChecker.SUBCLAIM))
                                 .then(Commands.argument("id", StringArgumentType.word())
                                         .executes(context -> status(context.getSource(), StringArgumentType.getString(context, "id"))))))
-                .then(toggle("mobspawn", true))
-                .then(toggle("protection", false)));
+                .then(toggle("mobspawn", true, PermissionChecker.MOB_SPAWN))
+                .then(toggle("protection", false, PermissionChecker.PROTECTION)));
     }
 
-    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> toggle(String name, boolean mobSpawn) {
+    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> toggle(String name, boolean mobSpawn, String permission) {
         return Commands.literal(name)
+                .requires(source -> PermissionChecker.has(source, permission))
                 .then(value("on", true, mobSpawn))
                 .then(value("off", false, mobSpawn));
     }
@@ -34,18 +37,16 @@ public final class SafeSpawnCommands {
         return Commands.literal(literal)
                 .executes(context -> set(context.getSource(), ServerClaimRules.MAIN, enabled, mobSpawn))
                 .then(Commands.literal("subclaim")
+                        .requires(source -> PermissionChecker.has(source, PermissionChecker.SUBCLAIM))
                         .then(Commands.argument("id", StringArgumentType.word())
                                 .executes(context -> set(context.getSource(), StringArgumentType.getString(context, "id"), enabled, mobSpawn))));
     }
 
     private static int set(CommandSourceStack source, String id, boolean enabled, boolean mobSpawn) {
         try {
-            if (mobSpawn) {
-                ServerClaimRules.setMobSpawnAllowed(source.getServer(), id, enabled);
-            } else {
-                ServerClaimRules.setPlayerProtectionEnabled(source.getServer(), id, enabled);
-            }
-            String feature = mobSpawn ? "Mob spawning" : "Damage/hunger protection";
+            if (mobSpawn) ServerClaimRules.setMobSpawnAllowed(source.getServer(), id, enabled);
+            else ServerClaimRules.setPlayerProtectionEnabled(source.getServer(), id, enabled);
+            String feature = mobSpawn ? "Mob spawning" : "Damage/hunger/temperature protection";
             source.sendSuccess(() -> Component.literal(feature + " is now " + (enabled ? "ON" : "OFF") + " for " + label(id) + "."), true);
             return 1;
         } catch (IOException e) {
@@ -58,7 +59,7 @@ public final class SafeSpawnCommands {
         boolean mobs = ServerClaimRules.isMobSpawnAllowed(source.getServer(), id);
         boolean protection = ServerClaimRules.isPlayerProtectionEnabled(source.getServer(), id);
         source.sendSuccess(() -> Component.literal("Safe Spawn " + label(id) + ": mob spawning "
-                + (mobs ? "ON" : "OFF") + ", damage/hunger protection " + (protection ? "ON" : "OFF") + "."), false);
+                + (mobs ? "ON" : "OFF") + ", damage/hunger/temperature protection " + (protection ? "ON" : "OFF") + "."), false);
         return 1;
     }
 
