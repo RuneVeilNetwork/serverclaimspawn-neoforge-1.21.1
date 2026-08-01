@@ -10,6 +10,7 @@ public final class PermissionChecker {
     public static final String MOB_SPAWN = "safespawn.command.mobspawn";
     public static final String PROTECTION = "safespawn.command.protection";
     public static final String SUBCLAIM = "safespawn.command.subclaim";
+    public static final String PVP = "safespawn.command.pvp";
 
     private PermissionChecker() {}
 
@@ -33,6 +34,7 @@ public final class PermissionChecker {
     }
 
     public static boolean hasAny(CommandSourceStack source) {
-        return has(source, STATUS) || has(source, MOB_SPAWN) || has(source, PROTECTION) || has(source, SUBCLAIM);
+        return has(source, STATUS) || has(source, MOB_SPAWN) || has(source, PROTECTION)
+                || has(source, SUBCLAIM) || has(source, PVP);
     }
 }
